@@ -53,10 +53,8 @@ export function UserSubmitDealDialog({ onSubmitted }: { onSubmitted?: () => void
           .from("deal-submissions")
           .upload(path, photo.blob, { contentType: "image/jpeg", upsert: false });
         if (upErr) throw upErr;
-        const { data: signed } = await supabase.storage
-          .from("deal-submissions")
-          .createSignedUrl(path, 60 * 60 * 24 * 365);
-        photo_url = signed?.signedUrl ?? null;
+        // Store the private path; reviewers get short-lived links on demand.
+        photo_url = path;
       }
 
       const { data, error } = await supabase.functions.invoke("submit-deal", {

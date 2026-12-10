@@ -707,7 +707,7 @@ export type Database = {
         Insert: {
           accepted_at?: string | null
           accepted_by_user_id?: string | null
-          code: string
+          code?: string
           created_at?: string
           expires_at?: string
           household_id: string

@@ -115,6 +115,8 @@ Deno.serve(async (req) => {
     const { data: userData } = await supabase.auth.getUser(authHeader.replace("Bearer ", ""));
     const user = userData.user;
     if (!user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+    const { data: adminRow } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
+    const isAdmin = !!adminRow;
 
     const body = await req.json().catch(() => ({}));
     let { lat, lng, radius_miles, cuisines, location } = body as {
@@ -212,6 +214,8 @@ Deno.serve(async (req) => {
         .eq("google_place_id", row.google_place_id)
         .maybeSingle();
       if (existing) {
+        // Existing curated stores are admin-managed; regular users can't overwrite them.
+        if (!isAdmin) continue;
         const merged = [...new Set([...(existing.cuisine_specialties ?? []), ...row.cuisine_specialties])];
         await supabase
           .from("specialty_stores")

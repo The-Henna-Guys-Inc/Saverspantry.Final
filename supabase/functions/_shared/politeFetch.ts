@@ -93,13 +93,30 @@ function parseRobots(text: string): RobotsRules {
   };
 }
 
+// Linear-time robots glob matcher (* wildcard, trailing $ anchor) — no regex backtracking.
+function globMatch(pattern: string, path: string): boolean {
+  const anchored = pattern.endsWith("$");
+  const parts = (anchored ? pattern.slice(0, -1) : pattern).split("*");
+  if (!path.startsWith(parts[0])) return false;
+  let pos = parts[0].length;
+  for (let i = 1; i < parts.length; i++) {
+    const part = parts[i];
+    if (i === parts.length - 1 && anchored) {
+      return path.length - part.length >= pos && path.endsWith(part);
+    }
+    const idx = path.indexOf(part, pos);
+    if (idx === -1) return false;
+    pos = idx + part.length;
+  }
+  return anchored ? pos === path.length : true;
+}
+
 function isAllowed(path: string, rules: RobotsRules): boolean {
   // Longest-match wins between allow & disallow.
   const match = (pattern: string): number => {
     if (!pattern) return 0; // empty disallow = allow everything
     // Convert robots glob to regex (* wildcard, $ end).
-    const re = new RegExp("^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + (pattern.endsWith("$") ? "" : ""));
-    return re.test(path) ? pattern.length : -1;
+    return globMatch(pattern.slice(0, 512), path.slice(0, 2048)) ? pattern.length : -1;
   };
   let bestAllow = -1, bestDisallow = -1;
   for (const p of rules.allow) bestAllow = Math.max(bestAllow, match(p));

@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     if (!userData.user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
 
     const body = await req.json().catch(() => ({}));
-    const rawQuery = String(body?.query ?? "").trim().slice(0, 80);
+    const rawQuery = String(body?.query ?? "").replace(/[^\p{L}\p{N}\s&'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
     const lat = typeof body?.lat === "number" ? body.lat : null;
     const lng = typeof body?.lng === "number" ? body.lng : null;
     const zip = typeof body?.zip === "string" ? body.zip.trim().slice(0, 10) : null;

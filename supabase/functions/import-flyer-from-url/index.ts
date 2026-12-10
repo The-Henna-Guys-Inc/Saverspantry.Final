@@ -8,6 +8,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { logAiUsage } from "../_shared/aiUsage.ts";
+import { isPublicWebUrl } from "../_shared/urlSafety.ts";
 import { politeFetch, RobotsDisallowedError } from "../_shared/politeFetch.ts";
 
 const BodySchema = z.object({
@@ -112,6 +113,8 @@ Deno.serve(async (req) => {
 
   const { url, store_id, valid_from, valid_until, force_firecrawl, firecrawl_actions } = parsed.data;
 
+  if (!(await isPublicWebUrl(url))) return json({ error: "URL host is not allowed" }, 400);
+
   const flyerValidFrom = valid_from ? new Date(valid_from).toISOString() : null;
   const flyerValidUntil = valid_until ? new Date(valid_until).toISOString() : null;
 
@@ -128,6 +131,10 @@ Deno.serve(async (req) => {
         redirect: "follow",
         headers: { "Accept": "application/pdf,image/*,text/html;q=0.9,*/*;q=0.8" },
       });
+      if (res.url && !(await isPublicWebUrl(res.url))) {
+        await res.body?.cancel();
+        return json({ error: "URL redirected to a host that is not allowed" }, 400);
+      }
     } catch (e) {
       if (e instanceof RobotsDisallowedError) {
         return json({ error: "Blocked by robots.txt; configure a different flyer URL or upload the file manually." }, 403);

@@ -167,7 +167,8 @@ Deno.serve(async (req) => {
     // Candidates
     let q = supabase.from("bulk_buy_candidates").select("*");
     if (filterOn) {
-      q = q.or(`cuisine_tags.ov.{${cuisinePrefs.join(",")}},cuisine_tags.eq.{}`);
+      const safePrefs = cuisinePrefs.map((c: string) => String(c).toLowerCase().replace(/[^a-z0-9 _-]/g, "").trim()).filter(Boolean).map((c: string) => `"${c}"`);
+      if (safePrefs.length) q = q.or(`cuisine_tags.ov.{${safePrefs.join(",")}},cuisine_tags.eq.{}`);
     }
     const { data: candidates, error: cErr } = await q;
     if (cErr) throw cErr;

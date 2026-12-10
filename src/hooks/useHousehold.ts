@@ -128,7 +128,8 @@ export function useHousehold() {
 
   const createInvite = async (householdId: string, email?: string) => {
     if (!user) throw new Error("Not signed in");
-    const code = Math.random().toString(36).slice(2, 10).toUpperCase();
+    const bytes = crypto.getRandomValues(new Uint8Array(9));
+    const code = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
     const { data, error } = await supabase
       .from("household_invites")
       .insert({

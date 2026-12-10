@@ -16,7 +16,7 @@ const BodySchema = z.object({
   address: z.string().trim().max(200).optional().nullable(),
   ends_in_days: z.number().int().min(1).max(60),
   category: z.string().trim().max(40).optional().nullable(),
-  photo_url: z.string().url().max(500).optional().nullable(),
+  photo_url: z.string().max(300).regex(/^[0-9a-f-]{36}\/[\w.-]+$/i).optional().nullable(),
 });
 
 const DAILY_LIMIT = 5;
@@ -81,6 +81,8 @@ Deno.serve(async (req) => {
       : null;
 
     const ends_at = new Date(Date.now() + b.ends_in_days * 86_400_000).toISOString();
+
+    if (b.photo_url && !b.photo_url.startsWith(`${user.id}/`)) return json({ error: 'Invalid photo' }, 400);
 
     const { data: inserted, error: insErr } = await supabase
       .from('sale_observations')

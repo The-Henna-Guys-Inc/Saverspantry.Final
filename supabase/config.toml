@@ -17,8 +17,6 @@ project_id = "paajifqvwmoqttefxykw"
     verify_jwt = false
   [functions.data-export]
     verify_jwt = false
-  [functions.dev-test-promo-ingest]
-    verify_jwt = false
   [functions.equivalency-swap]
     verify_jwt = false
   [functions.expiry-date-ocr]

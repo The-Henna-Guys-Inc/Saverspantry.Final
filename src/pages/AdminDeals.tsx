@@ -141,7 +141,7 @@ const AdminDeals = () => {
       await Promise.all(deals.filter((d) => d.photo_url).map(async (d) => {
         const path = d.photo_url!;
         if (path.startsWith("http")) { next[d.id] = path; return; }
-        const { data } = await supabase.storage.from("deal-submissions").createSignedUrl(path, 3600);
+        const { data } = await supabase.storage.from("deal-submissions").createSignedUrl(path, 300);
         if (data?.signedUrl) next[d.id] = data.signedUrl;
       }));
       setPhotoUrls(next);
@@ -166,7 +166,11 @@ const AdminDeals = () => {
   const reject = async (id: string) => {
     if (!window.confirm("Reject and remove this deal?")) return;
     setBusy(id);
+    const photoPath = deals.find((d) => d.id === id)?.photo_url;
     const { error } = await supabase.from("sale_observations").delete().eq("id", id);
+    if (!error && photoPath && !photoPath.startsWith("http")) {
+      await supabase.storage.from("deal-submissions").remove([photoPath]);
+    }
     setBusy(null);
     if (error) return toast.error(error.message);
     toast.success("Rejected");
